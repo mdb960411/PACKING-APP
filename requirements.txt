@@ -1,0 +1,8 @@
+streamlit>=1.36
+pandas
+pillow
+qrcode
+reportlab
+pytesseract
+opencv-python-headless
+numpy
