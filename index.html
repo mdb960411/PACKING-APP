@@ -1,0 +1,245 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#334155">
+  <title>Registro de Lecturas COM</title>
+  <link rel="stylesheet" href="styles.css?v=4">
+</head>
+<body>
+  <header class="app-header">
+    <div class="header-inner">
+      <div>
+        <p class="eyebrow">CONTROL DE DESPACHO</p>
+        <h1>Registro de Lecturas COM</h1>
+        <p class="subtitle">Conecta todos los lectores que necesites y respalda cada lectura en Google Drive y en una carpeta local.</p>
+      </div>
+      <div class="header-actions">
+        <button id="addReaderBtn" class="btn btn-primary" type="button">+ Agregar pistola</button>
+      </div>
+    </div>
+  </header>
+
+  <main class="container">
+    <section id="compatibilityAlert" class="alert alert-error hidden" aria-live="polite"></section>
+
+    <section class="metrics" aria-label="Resumen">
+      <article class="metric-card">
+        <span class="metric-label">Lectores conectados</span>
+        <strong id="connectedMetric" class="metric-value">0</strong>
+      </article>
+      <article class="metric-card">
+        <span class="metric-label">Lecturas de hoy</span>
+        <strong id="todayMetric" class="metric-value">0</strong>
+      </article>
+      <article class="metric-card">
+        <span class="metric-label">Total de registros</span>
+        <strong id="totalMetric" class="metric-value">0</strong>
+      </article>
+      <article class="metric-card">
+        <span class="metric-label">Última lectura</span>
+        <strong id="lastMetric" class="metric-value metric-small">Sin lecturas</strong>
+      </article>
+      <article class="metric-card">
+        <span class="metric-label">Respaldos pendientes</span>
+        <strong id="pendingMetric" class="metric-value">0</strong>
+      </article>
+    </section>
+
+    <section class="panel">
+      <div class="panel-heading">
+        <div>
+          <h2>Lectores COM</h2>
+          <p>Agrega una tarjeta por cada pistola. No existe un límite fijo en la aplicación.</p>
+        </div>
+        <span id="readerCountBadge" class="badge">0 lectores</span>
+      </div>
+      <div id="readersGrid" class="readers-grid"></div>
+    </section>
+
+
+    <section class="panel">
+      <div class="panel-heading records-heading">
+        <div>
+          <h2>Respaldo TXT en Google Drive</h2>
+          <p>Cada lectura genera un archivo TXT independiente en cuanto se escanea.</p>
+        </div>
+        <span id="driveStatusBadge" class="badge">No configurado</span>
+      </div>
+
+      <div class="drive-config-grid">
+        <label class="field drive-endpoint-field">
+          <span>URL de la aplicación web de Apps Script</span>
+          <input id="driveEndpointInput" type="url" placeholder="https://script.google.com/macros/s/.../exec" autocomplete="off">
+        </label>
+        <label class="field">
+          <span>Clave privada</span>
+          <input id="driveApiKeyInput" type="password" placeholder="Clave configurada en Code.gs" autocomplete="off">
+        </label>
+      </div>
+
+      <div class="drive-actions">
+        <label class="switch-row">
+          <input id="driveEnabledInput" type="checkbox">
+          <span>Activar creación automática de TXT</span>
+        </label>
+        <div class="records-actions">
+          <button id="saveDriveConfigBtn" class="btn btn-primary" type="button">Guardar configuración</button>
+          <button id="retryPendingBtn" class="btn btn-secondary" type="button">Reenviar pendientes</button>
+        </div>
+      </div>
+
+      <p id="driveStatusText" class="drive-status-text">Las lecturas seguirán guardándose localmente aunque Drive no esté configurado.</p>
+    </section>
+
+
+    <section class="panel">
+      <div class="panel-heading records-heading">
+        <div>
+          <h2>Respaldo TXT en carpeta local</h2>
+          <p>Cada lectura crea un TXT independiente en la carpeta que autorices.</p>
+        </div>
+        <span id="localStatusBadge" class="badge">No configurado</span>
+      </div>
+
+      <div class="local-folder-box">
+        <div>
+          <span class="local-folder-label">Carpeta seleccionada</span>
+          <strong id="localFolderName">Ninguna carpeta seleccionada</strong>
+        </div>
+        <div class="records-actions">
+          <button id="selectLocalFolderBtn" class="btn btn-primary" type="button">Seleccionar carpeta local</button>
+          <button id="forgetLocalFolderBtn" class="btn btn-ghost" type="button" disabled>Desvincular</button>
+        </div>
+      </div>
+
+      <div class="drive-actions local-options">
+        <div class="local-switches">
+          <label class="switch-row">
+            <input id="localEnabledInput" type="checkbox">
+            <span>Activar creación automática de TXT local</span>
+          </label>
+          <label class="switch-row">
+            <input id="localDailyFoldersInput" type="checkbox" checked>
+            <span>Crear una subcarpeta por fecha</span>
+          </label>
+        </div>
+        <div class="records-actions">
+          <button id="saveLocalConfigBtn" class="btn btn-primary" type="button">Guardar configuración local</button>
+          <button id="retryLocalPendingBtn" class="btn btn-secondary" type="button">Reintentar pendientes</button>
+        </div>
+      </div>
+
+      <p id="localStatusText" class="drive-status-text">Selecciona una carpeta para activar el segundo respaldo.</p>
+    </section>
+
+    <section class="panel">
+      <div class="panel-heading records-heading">
+        <div>
+          <h2>Registro de lecturas</h2>
+          <p>Los datos quedan guardados en este navegador.</p>
+        </div>
+        <div class="records-actions">
+          <button id="exportBtn" class="btn btn-secondary" type="button">Descargar CSV</button>
+          <button id="clearBtn" class="btn btn-danger" type="button">Borrar registros</button>
+        </div>
+      </div>
+
+      <div class="toolbar">
+        <label class="field grow">
+          <span>Buscar</span>
+          <input id="searchInput" type="search" placeholder="Código o nombre de pistola">
+        </label>
+        <label class="field date-field">
+          <span>Fecha</span>
+          <input id="dateFilter" type="date">
+        </label>
+        <button id="resetFiltersBtn" class="btn btn-ghost" type="button">Limpiar filtros</button>
+      </div>
+
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>Fecha</th>
+              <th>Hora</th>
+              <th>Código</th>
+              <th>Pistola</th>
+              <th>Identificador</th>
+              <th>TXT Drive</th>
+              <th>TXT local</th>
+              <th aria-label="Acciones"></th>
+            </tr>
+          </thead>
+          <tbody id="recordsBody"></tbody>
+        </table>
+        <div id="emptyState" class="empty-state">
+          <div class="empty-icon">▦</div>
+          <h3>Aún no hay lecturas</h3>
+          <p>Conecta una pistola y escanea un código para comenzar.</p>
+        </div>
+      </div>
+    </section>
+
+    <section class="help-panel">
+      <h2>Uso rápido</h2>
+      <ol>
+        <li>Presiona <strong>Agregar pistola</strong>.</li>
+        <li>Asigna un nombre y selecciona la velocidad, normalmente 9600.</li>
+        <li>Presiona <strong>Seleccionar puerto COM</strong> y elige el lector.</li>
+        <li>Configura Google Drive una sola vez con la URL de Apps Script y la clave privada.</li>
+        <li>En <strong>Respaldo TXT en carpeta local</strong>, selecciona y autoriza la carpeta.</li>
+        <li>Escanea. Cada lectura crea un TXT independiente en Drive y otro en la carpeta local.</li>
+      </ol>
+      <p class="note">La página debe abrirse desde GitHub Pages mediante HTTPS en Microsoft Edge o Google Chrome. El navegador solicitará autorización para cada puerto COM y para la carpeta local.</p>
+    </section>
+  </main>
+
+  <template id="readerTemplate">
+    <article class="reader-card">
+      <div class="reader-card-top">
+        <div class="reader-title-row">
+          <span class="status-dot" aria-hidden="true"></span>
+          <div>
+            <h3 class="reader-title">Pistola</h3>
+            <p class="reader-status">Desconectada</p>
+          </div>
+        </div>
+        <button class="icon-btn remove-reader-btn" type="button" title="Eliminar lector" aria-label="Eliminar lector">×</button>
+      </div>
+
+      <div class="reader-form">
+        <label class="field">
+          <span>Nombre del lector</span>
+          <input class="reader-name" type="text" maxlength="60" placeholder="Ej.: Pistola recepción">
+        </label>
+
+        <label class="field">
+          <span>Velocidad</span>
+          <select class="reader-baud">
+            <option value="9600" selected>9600 baudios</option>
+            <option value="4800">4800 baudios</option>
+            <option value="19200">19200 baudios</option>
+            <option value="38400">38400 baudios</option>
+            <option value="57600">57600 baudios</option>
+            <option value="115200">115200 baudios</option>
+          </select>
+        </label>
+      </div>
+
+      <div class="reader-meta">
+        <span class="reader-id">Sin puerto asignado</span>
+        <span class="reader-last">Sin lecturas</span>
+      </div>
+
+      <button class="btn btn-primary connect-btn" type="button">Seleccionar puerto COM</button>
+      <button class="btn btn-secondary disconnect-btn hidden" type="button">Desconectar</button>
+    </article>
+  </template>
+
+  <div id="toast" class="toast" role="status" aria-live="polite"></div>
+
+  <script src="app.js?v=4"></script>
+</body>
+</html>
